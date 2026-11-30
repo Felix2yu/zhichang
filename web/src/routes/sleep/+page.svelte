@@ -569,16 +569,18 @@
             <span class="num text-[32px] leading-none font-medium">{nightScore.score}</span>
             <span
               class="rounded px-1.5 py-0.5 text-[11px]"
-              style="background:{band.color}1a;color:{band.color}">{band.label}</span
+              style="background:{band.color}1a;color:{band.color}"
             >
+              {band.label}
+            </span>
             <span class="text-[11px] text-[var(--color-ink-500)]">/ 100</span>
           </div>
         </div>
         <InfoNote size="sm" class="max-w-[300px]">
-          <span class="block"
-            >自算口径：睡眠时长 50 + 就寝规律性 30 + 中断 20；基准取自你自己的历史（时长 30 晚、就寝
-            13 晚）。</span
-          >
+          <span class="block">
+            自算口径：睡眠时长 50 + 就寝规律性 30 + 中断 20；基准取自你自己的历史（时长 30 晚、就寝
+            13 晚）。
+          </span>
           <span class="block">Apple 未开放评分接口，本分值与 iPhone 上显示的数字不保证一致。</span>
         </InfoNote>
       </div>
@@ -588,9 +590,9 @@
           <div>
             <div class="flex items-baseline justify-between gap-2 text-[11px]">
               <span class="text-[var(--color-ink-700)]">{c.label}</span>
-              <span class="num shrink-0 text-[var(--color-ink-500)]"
-                >{Math.round(c.value)} <span class="opacity-60">/ {c.max}</span></span
-              >
+              <span class="num shrink-0 text-[var(--color-ink-500)]">
+                {Math.round(c.value)} <span class="opacity-60">/ {c.max}</span>
+              </span>
             </div>
             <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--color-line)]/60">
               <div
@@ -668,8 +670,10 @@
   <Card>
     <div class="mb-2 flex flex-wrap items-baseline gap-2 text-[13px] font-medium">
       评分趋势{#if grain !== 'night'}<span
-          class="text-[11px] font-normal text-[var(--color-ink-500)]">· {GRAIN_LABEL[grain]}</span
-        >{/if}
+          class="text-[11px] font-normal text-[var(--color-ink-500)]"
+        >
+          · {GRAIN_LABEL[grain]}
+        </span>{/if}
     </div>
     {#if loading}
       <div
@@ -761,13 +765,16 @@
       {:else}
         <div class="flex items-baseline justify-between gap-2">
           <div class="flex items-baseline gap-2">
-            <span class="num text-[28px] leading-none font-medium">{pct(structure.efficiency)}</span
-            >
+            <span class="num text-[28px] leading-none font-medium">
+              {pct(structure.efficiency)}
+            </span>
             {#if effBand}
               <span
                 class="rounded px-1.5 py-0.5 text-[11px]"
-                style="background:{effBand.color}1a;color:{effBand.color}">{effBand.label}</span
+                style="background:{effBand.color}1a;color:{effBand.color}"
               >
+                {effBand.label}
+              </span>
             {/if}
           </div>
           <span class="text-[10px] text-[var(--color-ink-500)]/80">
@@ -820,14 +827,14 @@
       {:else}
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--color-ink-500)]">
           <span>
-            工作日就寝 <span class="num text-[var(--color-ink-700)]"
-              >{bedClock(rhythm.weekdayBedtimeMin)}</span
-            >
+            工作日就寝 <span class="num text-[var(--color-ink-700)]">
+              {bedClock(rhythm.weekdayBedtimeMin)}
+            </span>
           </span>
           <span>
-            周末就寝 <span class="num text-[var(--color-ink-700)]"
-              >{bedClock(rhythm.weekendBedtimeMin)}</span
-            >
+            周末就寝 <span class="num text-[var(--color-ink-700)]">
+              {bedClock(rhythm.weekendBedtimeMin)}
+            </span>
           </span>
           <span>社交时差 {jetlagText()}</span>
           <span>规律性 {spreadText()}</span>
@@ -878,14 +885,18 @@
           <Button
             size="sm"
             disabled={stageLoading || nightChoices.indexOf(night || nightChoices[0]) <= 0}
-            onclick={() => stepNight(-1)}>← 前一晚</Button
+            onclick={() => stepNight(-1)}
           >
+            ← 前一晚
+          </Button>
           <Button
             size="sm"
             disabled={stageLoading ||
               nightChoices.indexOf(night || nightChoices[0]) >= nightChoices.length - 1}
-            onclick={() => stepNight(1)}>后一晚 →</Button
+            onclick={() => stepNight(1)}
           >
+            后一晚 →
+          </Button>
         </div>
       {/if}
     </div>
@@ -927,8 +938,10 @@
               class:bg-[var(--color-surface-2)]={m === phyActive}
               class:text-[var(--color-ink-700)]={m !== phyActive}
               class:font-medium={m === phyActive}
-              onclick={() => (phyMetric = m)}>{nightMeta(m).label}</button
+              onclick={() => (phyMetric = m)}
             >
+              {nightMeta(m).label}
+            </button>
           {/each}
         </div>
       {/if}
@@ -976,8 +989,10 @@
   <Card>
     <div class="mb-2 flex flex-wrap items-baseline gap-2 text-[13px] font-medium">
       睡眠分期{#if grain !== 'night'}<span
-          class="text-[11px] font-normal text-[var(--color-ink-500)]">· {GRAIN_LABEL[grain]}</span
-        >{/if}
+          class="text-[11px] font-normal text-[var(--color-ink-500)]"
+        >
+          · {GRAIN_LABEL[grain]}
+        </span>{/if}
     </div>
     {#if loading}
       <div
@@ -994,8 +1009,10 @@
     <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
       <div class="flex flex-wrap items-baseline gap-2 text-[13px] font-medium">
         总睡眠时长{#if grain !== 'night'}<span
-            class="text-[11px] font-normal text-[var(--color-ink-500)]">· {GRAIN_LABEL[grain]}</span
-          >{/if}
+            class="text-[11px] font-normal text-[var(--color-ink-500)]"
+          >
+            · {GRAIN_LABEL[grain]}
+          </span>{/if}
         {#if sleepGoal}
           <span class="num text-[11px] font-normal text-[var(--color-warn)]">
             目标 {formatDurationHours(sleepGoal.target)}

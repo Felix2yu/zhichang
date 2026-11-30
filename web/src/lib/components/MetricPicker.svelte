@@ -103,9 +103,9 @@
     <div class="flex items-center gap-2.5 text-[11px] text-[var(--color-ink-500)]">
       <span>已选 <b class="num font-medium">{selected.length}</b> 项</span>
       {#if selected.length > 0}
-        <button class="transition-colors hover:text-[var(--color-brand)]" onclick={onclear}
-          >清空</button
-        >
+        <button class="transition-colors hover:text-[var(--color-brand)]" onclick={onclear}>
+          清空
+        </button>
       {/if}
       <button
         class="transition-colors hover:text-[var(--color-brand)]"
@@ -179,8 +179,10 @@
               <span class="flex shrink-0 items-center gap-2">
                 <a
                   class="text-[11px] text-[var(--color-brand)] transition-opacity hover:underline"
-                  href={resolve('/sync')}>去数据源与同步页接入</a
+                  href={resolve('/sync')}
                 >
+                  去数据源与同步页接入
+                </a>
                 <button
                   class="text-[11px] text-[var(--color-ink-500)] transition-colors hover:text-[var(--color-brand)]"
                   onclick={() => (showNever = !showNever)}
@@ -213,9 +215,9 @@
                   <span class="h-1.5 w-1.5 shrink-0 rounded-full {dotClass(c)}"></span>
                   <span>{d.display_name_zh}</span>
                   {#if c}
-                    <span class="num text-[10px] text-[var(--color-ink-500)]/70"
-                      >{agoText(c.daysSince) ?? '未接入'}</span
-                    >
+                    <span class="num text-[10px] text-[var(--color-ink-500)]/70">
+                      {agoText(c.daysSince) ?? '未接入'}
+                    </span>
                   {/if}
                 </Chip>
               {/each}

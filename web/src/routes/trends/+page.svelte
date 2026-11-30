@@ -625,9 +625,9 @@
           <span>
             网格每张卡一个图表实例，这里只画活跃度最高的 {GRID_MAX} 项（共 {selected.length} 项）
           </span>
-          <button class="text-[var(--color-brand)]" onclick={() => (view = 'list')}
-            >切到列表看全部</button
-          >
+          <button class="text-[var(--color-brand)]" onclick={() => (view = 'list')}>
+            切到列表看全部
+          </button>
         </div>
       {/if}
       {#each gridSections as section (section.group.id)}
@@ -636,12 +636,12 @@
             <span class="h-3.5 w-1 self-center rounded-full" style="background:{section.group.tint}"
             ></span>
             <h2 class="text-[13px] font-medium">{section.group.label}</h2>
-            <span class="min-w-0 flex-1 truncate text-[11px] text-[var(--color-ink-500)]"
-              >{section.group.desc}</span
-            >
-            <span class="shrink-0 text-[11px] text-[var(--color-ink-500)]"
-              >{section.cards.length} 项</span
-            >
+            <span class="min-w-0 flex-1 truncate text-[11px] text-[var(--color-ink-500)]">
+              {section.group.desc}
+            </span>
+            <span class="shrink-0 text-[11px] text-[var(--color-ink-500)]">
+              {section.cards.length} 项
+            </span>
           </div>
           <div class="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {#each section.cards as c (c.metric)}

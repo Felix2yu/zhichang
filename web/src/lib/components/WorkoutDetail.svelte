@@ -145,8 +145,10 @@
     </div>
     <button
       class="rounded-md border border-[var(--color-line)] px-2 py-1 text-[12px] text-[var(--color-ink-700)] hover:bg-[var(--color-surface-2)]"
-      onclick={onclose}>收起</button
+      onclick={onclose}
     >
+      收起
+    </button>
   </div>
 
   <div class="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-[12px] sm:grid-cols-3 lg:grid-cols-6">

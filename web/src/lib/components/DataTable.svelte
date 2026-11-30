@@ -99,8 +99,10 @@
               : c.align === 'center'
                 ? 'text-center'
                 : 'text-left'} {c.class ?? ''}"
-            title={c.title}>{c.label}</th
+            title={c.title}
           >
+            {c.label}
+          </th>
         {/each}
       </tr>
     </thead>

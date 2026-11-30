@@ -402,8 +402,9 @@
       <span class="truncate text-[13px] font-medium">{name}</span>
       <span
         class="shrink-0 rounded bg-[var(--color-line)]/60 px-1.5 py-0.5 text-[10px] text-[var(--color-ink-500)]"
-        >{unit || '—'}</span
       >
+        {unit || '—'}
+      </span>
     </div>
     <div class="shrink-0 text-right">
       {#if loading}
@@ -434,14 +435,18 @@
         <span class="flex shrink-0 items-center gap-1">
           <span
             class="rounded bg-[var(--color-warn)]/15 px-1.5 py-0.5 text-[10px] text-[var(--color-warn)]"
-            title="区间内记录太少，已自动回溯取数">{backfill.days} 天 {backfill.count} 次</span
+            title="区间内记录太少，已自动回溯取数"
           >
+            {backfill.days} 天 {backfill.count} 次
+          </span>
           {#if onbackfilloff}
             <!-- 回溯改写了点数与卡脚统计，用户必须能退回区间口径 -->
             <button
               class="text-[10px] text-[var(--color-ink-500)] transition-colors hover:text-[var(--color-brand)]"
-              onclick={runInner(onbackfilloff)}>恢复区间</button
+              onclick={runInner(onbackfilloff)}
             >
+              恢复区间
+            </button>
           {/if}
         </span>
       {/if}
@@ -465,8 +470,10 @@
         <div class="mt-1.5 text-center">
           <button
             class="rounded border border-[var(--color-line)] px-2 py-0.5 text-[11px] text-[var(--color-brand)] transition-colors hover:bg-[var(--color-line)]/50"
-            onclick={runInner(onbackfill)}>显示最近 6 次</button
+            onclick={runInner(onbackfill)}
           >
+            显示最近 6 次
+          </button>
         </div>
       {/if}
     </div>
@@ -479,8 +486,10 @@
           <a
             class="text-[var(--color-brand)] hover:underline"
             href={resolve('/sync')}
-            onclick={(e) => e.stopPropagation()}>去数据源与同步页接入</a
+            onclick={(e) => e.stopPropagation()}
           >
+            去数据源与同步页接入
+          </a>
         </div>
       {:else if emptyKind === 'pending'}
         <div class="text-center text-[12px] text-[var(--color-ink-500)]">今日数据尚未同步</div>
@@ -498,8 +507,10 @@
           <div class="mt-1.5 text-center">
             <button
               class="rounded border border-[var(--color-line)] px-2 py-0.5 text-[11px] text-[var(--color-brand)] transition-colors hover:bg-[var(--color-line)]/50"
-              onclick={runInner(onbackfill)}>显示最近 6 次</button
+              onclick={runInner(onbackfill)}
             >
+              显示最近 6 次
+            </button>
           </div>
         {/if}
       {/if}
@@ -541,19 +552,18 @@
       {:else if tier === 'step'}
         <!-- 3 个点的「最高/最低」是噪声；稀疏指标要看的是本次与上次差多少、隔了多久 -->
         <div class="num flex items-center justify-between text-[11px] text-[var(--color-ink-500)]">
-          <span
-            >上次 <b class="font-medium text-[var(--color-ink-700)]">{fmt(stats.prev ?? 0)}</b
-            ></span
-          >
-          <span
-            >变化
-            <b class="font-medium text-[var(--color-ink-700)]"
-              >{stats.delta !== null ? fmt(stats.delta) : '—'}</b
-            ></span
-          >
-          <span
-            >间隔 <b class="font-medium text-[var(--color-ink-700)]">{stats.gap ?? '—'} 天</b></span
-          >
+          <span>
+            上次 <b class="font-medium text-[var(--color-ink-700)]">{fmt(stats.prev ?? 0)}</b>
+          </span>
+          <span>
+            变化
+            <b class="font-medium text-[var(--color-ink-700)]">
+              {stats.delta !== null ? fmt(stats.delta) : '—'}
+            </b>
+          </span>
+          <span>
+            间隔 <b class="font-medium text-[var(--color-ink-700)]">{stats.gap ?? '—'} 天</b>
+          </span>
         </div>
       {:else}
         <div class="num text-[11px] text-[var(--color-ink-500)]">
@@ -575,8 +585,10 @@
             class="shrink-0 rounded px-1.5 py-0.5 text-[10px] {staleStrong
               ? 'bg-[var(--color-warn)]/15 text-[var(--color-warn)]'
               : 'bg-[var(--color-line)]/60 text-[var(--color-ink-500)]'}"
-            title="该指标久未更新，活跃度低，排序时自动后移">{staleText}</span
+            title="该指标久未更新，活跃度低，排序时自动后移"
           >
+            {staleText}
+          </span>
         {/if}
       </div>
     </div>
