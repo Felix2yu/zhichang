@@ -147,16 +147,16 @@
 
         <span class="num shrink-0 text-right text-[13px]" style="width:92px">
           {#if last}
-            {fmt(last.value, r.digits)}<span class="text-[10px] text-[var(--color-ink-500)]"
-              >{r.unit ? ' ' + r.unit : ''}</span
-            >
+            {fmt(last.value, r.digits)}<span class="text-[10px] text-[var(--color-ink-500)]">
+              {r.unit ? ' ' + r.unit : ''}
+            </span>
           {:else}
             <span class="text-[var(--color-ink-500)]">—</span>
           {/if}
           {#if delta !== null}
-            <span class="num text-[10px] text-[var(--color-ink-500)]"
-              >{delta > 0 ? '▲' : delta < 0 ? '▼' : '—'}{fmt(Math.abs(delta), r.digits)}</span
-            >
+            <span class="num text-[10px] text-[var(--color-ink-500)]">
+              {delta > 0 ? '▲' : delta < 0 ? '▼' : '—'}{fmt(Math.abs(delta), r.digits)}
+            </span>
           {/if}
         </span>
 
@@ -167,9 +167,9 @@
           {#if avg !== null}
             {fmt(avg, r.digits)}
           {:else}
-            <span class="text-[11px] text-[var(--color-ink-400)]" title="记录少于 3 次，均值无意义"
-              >—</span
-            >
+            <span class="text-[11px] text-[var(--color-ink-400)]" title="记录少于 3 次，均值无意义">
+              —
+            </span>
           {/if}
         </span>
 

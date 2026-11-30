@@ -431,8 +431,10 @@
         {#snippet action()}
           <a
             href={resolve('/settings')}
-            class="text-[11px] text-[var(--color-brand)] hover:underline">目标在设置页修改</a
+            class="text-[11px] text-[var(--color-brand)] hover:underline"
           >
+            目标在设置页修改
+          </a>
         {/snippet}
       </CardHeader>
       <GoalProgress rows={goalRows} />
@@ -445,9 +447,9 @@
       <CardHeader>
         昨夜睡眠
         {#snippet action()}
-          <a href={resolve('/sleep')} class="text-[11px] text-[var(--color-brand)] hover:underline"
-            >睡眠详情</a
-          >
+          <a href={resolve('/sleep')} class="text-[11px] text-[var(--color-brand)] hover:underline">
+            睡眠详情
+          </a>
         {/snippet}
       </CardHeader>
       {#if latestSleep}
@@ -505,8 +507,10 @@
         {#snippet action()}
           <a
             href={resolve('/workouts')}
-            class="text-[11px] text-[var(--color-brand)] hover:underline">运动记录</a
+            class="text-[11px] text-[var(--color-brand)] hover:underline"
           >
+            运动记录
+          </a>
         {/snippet}
       </CardHeader>
       <div class="flex items-baseline gap-2">

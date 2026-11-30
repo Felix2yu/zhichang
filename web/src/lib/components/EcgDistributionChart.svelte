@@ -61,8 +61,10 @@
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
           onfilter(activeCode === s.code ? null : s.code);
-        }}><title>{s.label} {s.count} 次</title></circle
+        }}
       >
+        <title>{s.label} {s.count} 次</title>
+      </circle>
     {/each}
     <text
       x="50"

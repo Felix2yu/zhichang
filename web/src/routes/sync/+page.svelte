@@ -72,8 +72,9 @@
           {#each status.missing_days ?? [] as d (d)}
             <span
               class="rounded bg-[var(--color-danger-soft)] px-2 py-0.5 text-[11px] text-[var(--color-danger)]"
-              >{d}</span
             >
+              {d}
+            </span>
           {/each}
         </div>
       {:else}

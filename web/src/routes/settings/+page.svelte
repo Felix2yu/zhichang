@@ -293,8 +293,10 @@
         busy={busy === '睡眠时长目标'}
         busyText="保存中…"
         disabled={busy !== ''}
-        onclick={saveDuration}>保存</Button
+        onclick={saveDuration}
       >
+        保存
+      </Button>
       {#if sleepGoal}
         <Button variant="ghost" disabled={busy !== ''} onclick={clearDuration}>清除</Button>
       {/if}
@@ -313,8 +315,10 @@
         busy={busy === '预期入睡时间'}
         busyText="保存中…"
         disabled={busy !== ''}
-        onclick={saveBedtime}>保存</Button
+        onclick={saveBedtime}
       >
+        保存
+      </Button>
       {#if bedtime}
         <Button variant="ghost" disabled={busy !== ''} onclick={clearBedtime}>清除</Button>
       {/if}
@@ -366,9 +370,9 @@
       ]}
       onchange={(v) => (prefs.rangeDays = v)}
     />
-    <span class="text-[11px] text-[var(--color-ink-400)]"
-      >趋势、睡眠、运动、心电图页首次打开时用它</span
-    >
+    <span class="text-[11px] text-[var(--color-ink-400)]">
+      趋势、睡眠、运动、心电图页首次打开时用它
+    </span>
   </div>
 
   <div class="flex flex-wrap items-center gap-3">
@@ -385,9 +389,9 @@
     <span class="num text-[12px] text-[var(--color-ink-700)]">
       预览 {formatDuration(552)}
     </span>
-    <span class="text-[11px] text-[var(--color-ink-400)]"
-      >同一份设置会用在睡眠、运动与概览的时长上</span
-    >
+    <span class="text-[11px] text-[var(--color-ink-400)]">
+      同一份设置会用在睡眠、运动与概览的时长上
+    </span>
   </div>
 
   <InfoNote class="mt-2">
@@ -416,8 +420,10 @@
       busy={exportBusy}
       busyText="导出中…"
       disabled={exportBusy || defs.length === 0}
-      onclick={exportCsv}>下载 CSV</Button
+      onclick={exportCsv}
     >
+      下载 CSV
+    </Button>
     <span class="text-[11px] text-[var(--color-ink-400)]">一行一天，只读接口，不需要令牌</span>
   </div>
   {#if exportMsg}<div class="mb-3 text-[11px] text-[var(--color-ink-500)]">{exportMsg}</div>{/if}
@@ -466,8 +472,10 @@
     <InfoNote class="mt-2">
       指标口径、跨来源收敛与同步水位在<a
         href={resolve('/sync')}
-        class="text-[var(--color-brand)] hover:underline">数据源页</a
-      >看； 时区与接入令牌属于部署配置，由环境变量决定，不在本页改。
+        class="text-[var(--color-brand)] hover:underline"
+      >
+        数据源页
+      </a>看； 时区与接入令牌属于部署配置，由环境变量决定，不在本页改。
     </InfoNote>
   {/if}
 </Card>

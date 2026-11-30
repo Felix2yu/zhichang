@@ -96,9 +96,9 @@
     >
       {#snippet note()}
         {#if totalAllEnergy > totalEnergy}
-          <span class="mt-0.5"
-            >含基础代谢 {Math.round(totalAllEnergy)}{energyUnit ? ` ${energyUnit}` : ''}</span
-          >
+          <span class="mt-0.5">
+            含基础代谢 {Math.round(totalAllEnergy)}{energyUnit ? ` ${energyUnit}` : ''}
+          </span>
         {/if}
       {/snippet}
     </StatTile>
@@ -111,9 +111,9 @@
         {#each byType as [name, v] (name)}
           <span class="text-[var(--color-ink-700)]">
             {name}
-            <span class="num text-[var(--color-ink-500)]"
-              >{v.count} 次 · {Math.round(v.minutes)} 分钟</span
-            >
+            <span class="num text-[var(--color-ink-500)]">
+              {v.count} 次 · {Math.round(v.minutes)} 分钟
+            </span>
           </span>
         {/each}
       </div>
@@ -154,8 +154,10 @@
 						   标出来，否则两行数字看着同口径，人会拿它们互相比较。 -->
               <span
                 class="text-[11px] text-[var(--color-ink-500)]"
-                title="该记录上游未提供主动能量，此处为含基础代谢的总消耗">总</span
+                title="该记录上游未提供主动能量，此处为含基础代谢的总消耗"
               >
+                总
+              </span>
             {/if}
           {:else}
             —

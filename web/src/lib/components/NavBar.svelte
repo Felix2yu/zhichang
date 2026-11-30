@@ -19,9 +19,9 @@
   <div class="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
     <a href={resolve('/')} class="flex shrink-0 items-baseline gap-2">
       <span class="text-[17px] font-medium tracking-wide">知常</span>
-      <span class="hidden text-[12px] text-[var(--color-ink-500)] sm:inline"
-        >复命曰常，知常曰明</span
-      >
+      <span class="hidden text-[12px] text-[var(--color-ink-500)] sm:inline">
+        复命曰常，知常曰明
+      </span>
     </a>
     <!-- 七项在窄屏一定会超宽：让它横向滚动而不是换行，导航换行会把正文整块推下去 -->
     <nav class="flex items-center gap-1 overflow-x-auto text-[13px]">
