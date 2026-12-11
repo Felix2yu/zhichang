@@ -90,6 +90,18 @@ var pg *embeddedpostgres.EmbeddedPostgres
 // runDir 是本进程的测试库工作目录，由 Main 在退出前删除。
 var runDir string
 
+// binaryRepoURLs 是 embedded-postgres 发行包的 Maven 仓库，按顺序轮换。
+//
+// embedded-postgres 默认只认 repo1.maven.org；该域名对 CI 出口 IP 会偶发返回
+// 非 200（表现为 "no version found matching 18.3.0"，但同一版本在本地和
+// repo.maven.apache.org 上都能下载）。单次尝试内仍由 embedded-postgres 自己
+// 下载，这里只是换一个源再试；阿里云镜像作为最后兜底，不改变版本与校验逻辑。
+var binaryRepoURLs = []string{
+	"https://repo.maven.apache.org/maven2",
+	"https://repo1.maven.org/maven2",
+	"https://maven.aliyun.com/repository/central",
+}
+
 // start 在本进程内起一次库并建好 schema。
 func start() error {
 	once.Do(func() {
@@ -123,9 +135,10 @@ func boot() (string, *embeddedpostgres.EmbeddedPostgres, error) {
 
 	// 首次运行要从 Maven 仓库拉发行包，两个测试进程同时判断「本地没有」而一起下载时
 	// 会互相踩，所以失败后换一个运行目录重试；发行包一旦落地，后续启动就不会再遇到。
-	newDB := func(sfx string, port uint32) *embeddedpostgres.EmbeddedPostgres {
+	newDB := func(sfx string, port uint32, repoURL string) *embeddedpostgres.EmbeddedPostgres {
 		return embeddedpostgres.NewDatabase(embeddedpostgres.DefaultConfig().
 			Version(embeddedpostgres.V18).
+			BinaryRepositoryURL(repoURL).
 			Port(port).
 			Username("postgres").
 			Password("postgres").
@@ -147,8 +160,9 @@ func boot() (string, *embeddedpostgres.EmbeddedPostgres, error) {
 	var lastErr error
 	usedPort := port
 	for attempt := range 3 {
-		// 重试主要是因为端口：freePort 拿到端口到库真正 listen 之间有个窗口，
-		// 多个测试包同时起库时可能撞车（go test 是并行跑各个包的）。
+		// 重试有两个原因：一是端口，freePort 拿到端口到库真正 listen 之间有个窗口，
+		// 多个测试包同时起库时可能撞车（go test 是并行跑各个包的）；二是下载源，
+		// 每次换下一个 Maven 仓库，避免单一源偶发非 200 让整条流水线红。
 		sfx := ""
 		if attempt > 0 {
 			sfx = fmt.Sprintf("-%d", attempt)
@@ -157,7 +171,7 @@ func boot() (string, *embeddedpostgres.EmbeddedPostgres, error) {
 			}
 			time.Sleep(time.Duration(attempt) * time.Second)
 		}
-		p = newDB(sfx, uint32(usedPort))
+		p = newDB(sfx, uint32(usedPort), binaryRepoURLs[attempt%len(binaryRepoURLs)])
 		// 冷缓存时这里会下载发行包，下载竞争由锁挡住。
 		if lastErr = withCacheLock(cache, p.Start); lastErr == nil {
 			break
