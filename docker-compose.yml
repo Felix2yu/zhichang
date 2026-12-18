@@ -29,6 +29,7 @@ services:
     environment:
       ZHICHANG_DB_DSN: postgres://postgres:${POSTGRES_PASSWORD:-zhichang}@timescaledb:5432/zhichang?sslmode=disable
       ZHICHANG_INGEST_TOKEN: ${ZHICHANG_INGEST_TOKEN:?请设置 ZHICHANG_INGEST_TOKEN}
+      ZHICHANG_TOKEN: ${ZHICHANG_TOKEN:-}
       ZHICHANG_MCP_TOKEN: ${ZHICHANG_MCP_TOKEN:-}
       ZHICHANG_SETTINGS_TOKEN: ${ZHICHANG_SETTINGS_TOKEN:-}
       ZHICHANG_HOME_TZ: ${ZHICHANG_HOME_TZ:-Asia/Shanghai}

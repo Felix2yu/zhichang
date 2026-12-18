@@ -4,6 +4,7 @@
   import Card from '#lib/components/ui/Card.svelte';
   import CardHeader from '#lib/components/ui/CardHeader.svelte';
   import DataTable from '#lib/components/DataTable.svelte';
+  import JsonImport from '#lib/components/JsonImport.svelte';
   import EmptyState from '#lib/components/ui/EmptyState.svelte';
   import ErrorBanner from '#lib/components/ui/ErrorBanner.svelte';
   import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -13,7 +14,8 @@
   let loading = $state(true);
   let error = $state('');
 
-  onMount(async () => {
+  async function load() {
+    loading = true;
     try {
       const [s, src] = await Promise.all([api.syncStatus(30), api.sources()]);
       status = s;
@@ -24,6 +26,10 @@
     } finally {
       loading = false;
     }
+  }
+
+  onMount(() => {
+    void load();
   });
 
   function fmt(iso: string): string {
@@ -36,6 +42,12 @@
   <PageHeader>数据源与同步</PageHeader>
 
   <ErrorBanner {error} />
+
+  <JsonImport
+    title="导入 JSON"
+    hint="从健康 App 导出的 JSON 文件；导入完成后下面的同步记录会立刻刷新。"
+    onsuccess={load}
+  />
 
   <div class="grid gap-3 lg:grid-cols-2">
     <Card>

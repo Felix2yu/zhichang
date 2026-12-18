@@ -1,3 +1,29 @@
+import { auth } from '#lib/auth.svelte';
+
+/** /api/auth/me 与登录响应的登录态 */
+export type AuthState = {
+  required: boolean;
+  authenticated: boolean;
+};
+
+/** /api/ingest/hae 的响应：字段与后端 response 一一对应 */
+export type IngestResult = {
+  run_id: number;
+  status: string;
+  received: number;
+  inserted: number;
+  duplicates: number;
+  updated: number;
+  workouts: number;
+  sleep: number;
+  ecg: number;
+  skipped: number;
+  duplicate_run: boolean;
+  unknown_metrics?: string[];
+  affected: { from?: string; to?: string };
+  message?: string;
+};
+
 export type MetricDef = {
   metric: string;
   display_name_zh: string;
@@ -480,10 +506,23 @@ export type SyncStatus = {
   home_timezone?: string;
 };
 
+/** 服务端错误响应统一带 error 字段；读不到再回落到状态码。 */
+async function apiError(res: Response, path: string): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: string };
+    if (body.error) return body.error;
+  } catch {
+    /* 非 JSON 响应，用状态码兜底 */
+  }
+  return `${path} 请求失败: ${res.status}`;
+}
+
 async function get<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { headers: { accept: 'application/json' }, ...init });
   if (!res.ok) {
-    throw new Error(`${path} 请求失败: ${res.status}`);
+    // 登录过期：布局据此切回登录页；未启用门禁时这个赋值没有可见影响。
+    if (res.status === 401) auth.authenticated = false;
+    throw new Error(await apiError(res, path));
   }
   return (await res.json()) as T;
 }
@@ -520,17 +559,20 @@ async function mutate<T>(
   token: string,
   listKey: string
 ): Promise<T[]> {
-  const res = await fetch(path, {
-    method,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body
-  });
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  // 已登录时不再发空 Bearer，靠会话 cookie 写；脚本仍用显式令牌。
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await fetch(path, { method, headers, body });
   if (!res.ok) {
+    // 会话模式（没带令牌）的 401 是登录过期，不是令牌填错。
+    if (res.status === 401 && !token) auth.authenticated = false;
     const why =
       res.status === 503
         ? '服务端未配置 ZHICHANG_SETTINGS_TOKEN，保持只读'
         : res.status === 401
-          ? '设置令牌不正确'
+          ? token
+            ? '设置令牌不正确'
+            : '登录已过期，请重新登录'
           : `${res.status}`;
     throw new Error(`保存失败：${why}`);
   }
@@ -539,6 +581,50 @@ async function mutate<T>(
 }
 
 export const api = {
+  /** 登录态探测：布局挂载时调用一次，顺手把全局状态点亮。 */
+  me: async () => {
+    const state = await get<AuthState>('/api/auth/me');
+    auth.checked = true;
+    auth.required = state.required;
+    auth.authenticated = state.authenticated;
+    return state;
+  },
+  /** 登录成功即写入签名 cookie：同一站点的后续请求自动带上，不需要前端保存令牌。 */
+  login: async (token: string) => {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    if (!res.ok) throw new Error(await apiError(res, '/api/auth/login'));
+    const state = (await res.json()) as AuthState;
+    auth.checked = true;
+    auth.required = state.required;
+    auth.authenticated = state.authenticated;
+    return state;
+  },
+  logout: async () => {
+    const res = await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { accept: 'application/json' }
+    });
+    if (!res.ok) throw new Error(await apiError(res, '/api/auth/logout'));
+    auth.authenticated = false;
+  },
+  /** 网页导入：已登录时靠会话，未启用登录时退回接入令牌。 */
+  ingest: async (file: File, token = '') => {
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      accept: 'application/json'
+    };
+    if (token) headers['X-Zhichang-Token'] = token;
+    const res = await fetch('/api/ingest/hae', { method: 'POST', headers, body: file });
+    if (!res.ok) {
+      if (res.status === 401 && !token) auth.authenticated = false;
+      throw new Error(await apiError(res, '/api/ingest/hae'));
+    }
+    return (await res.json()) as IngestResult;
+  },
   metrics: async () => {
     const r = await get<{ timezone: string; metrics: MetricDef[] }>('/api/metrics');
     return { ...r, metrics: arr(r.metrics) };

@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/Felix2yu/zhichang/internal/auth"
 )
 
 // requireSettings 是这个服务唯一的写入口，鉴权分支必须逐条锁住：
@@ -36,5 +38,19 @@ func TestRequireSettings(t *testing.T) {
 				t.Fatalf("期望 %d，实际 %d（body=%s）", c.want, rec.Code, rec.Body.String())
 			}
 		})
+	}
+}
+
+// 浏览器登录成功后，写目标不该再要求手填设置令牌。
+func TestRequireSettingsAcceptsSession(t *testing.T) {
+	d := &Dashboard{settingsToken: ""}
+	h := d.requireSettings(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	req := auth.MarkAuthenticated(httptest.NewRequest(http.MethodPut, "/api/goals", nil))
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("已登录会话应放行，实际 %d（body=%s）", rec.Code, rec.Body.String())
 	}
 }

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { api } from '#lib/api';
+  import { auth } from '#lib/auth.svelte';
 
   const links = [
     { href: '/', label: '概览' },
@@ -13,6 +15,16 @@
   ] as const;
 
   let current = $derived(page.url.pathname);
+  let loggingOut = $state(false);
+
+  async function logout() {
+    loggingOut = true;
+    try {
+      await api.logout();
+    } finally {
+      loggingOut = false;
+    }
+  }
 </script>
 
 <header class="border-b border-[var(--color-line)] bg-[var(--color-surface)]">
@@ -36,5 +48,14 @@
         </a>
       {/each}
     </nav>
+    {#if auth.required && auth.authenticated}
+      <button
+        class="ml-auto shrink-0 rounded-md px-2 py-1 text-[12px] text-[var(--color-ink-500)] hover:bg-[var(--color-line)]/60 disabled:opacity-40"
+        disabled={loggingOut}
+        onclick={logout}
+      >
+        {loggingOut ? '退出中…' : '退出登录'}
+      </button>
+    {/if}
   </div>
 </header>

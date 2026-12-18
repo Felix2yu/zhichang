@@ -9,7 +9,7 @@ import (
 
 // 所有环境变量键，测试前一律清空，避免宿主机的 ZHICHANG_* 污染断言结果。
 var allKeys = []string{
-	"HTTP_ADDR", "DB_DSN", "HOME_TZ", "INGEST_TOKEN", "SETTINGS_TOKEN", "DEDUP_MODE",
+	"HTTP_ADDR", "DB_DSN", "HOME_TZ", "INGEST_TOKEN", "TOKEN", "SETTINGS_TOKEN", "DEDUP_MODE",
 	"RAW_ARCHIVE_DIR", "MAX_BODY_BYTES", "MIGRATE_ON_BOOT", "LOG_LEVEL",
 	"ROLLUP_WORKERS", "ROLLUP_IDLE", "RETENTION_COMPRESS_AFTER",
 	"MQTT_ENABLED", "MQTT_BROKER", "MQTT_TOPIC", "MQTT_CLIENT_ID", "MQTT_USERNAME", "MQTT_PASSWORD",
@@ -51,6 +51,7 @@ func TestLoadDefaults(t *testing.T) {
 		{"DBDSN", c.DBDSN, "postgres://postgres:postgres@127.0.0.1:5432/zhichang?sslmode=disable"},
 		{"HomeTZ", c.HomeTZ, "Asia/Shanghai"},
 		{"IngestToken", c.IngestToken, "secret"},
+		{"Token", c.Token, ""},
 		{"DedupMode", c.DedupMode, "strict"},
 		{"RawArchiveDir", c.RawArchiveDir, ""},
 		{"MaxBodyBytes", c.MaxBodyBytes, int64(512 << 20)},
@@ -108,6 +109,11 @@ func TestLoadOverrides(t *testing.T) {
 		{"RAW_ARCHIVE_DIR", "/var/archive", func(t *testing.T, c Config) {
 			if c.RawArchiveDir != "/var/archive" {
 				t.Errorf("RawArchiveDir = %q", c.RawArchiveDir)
+			}
+		}},
+		{"TOKEN", "master-secret", func(t *testing.T, c Config) {
+			if c.Token != "master-secret" {
+				t.Errorf("Token = %q", c.Token)
 			}
 		}},
 		{"SETTINGS_TOKEN", "settings-secret", func(t *testing.T, c Config) {
@@ -210,6 +216,30 @@ func TestLoadOverrides(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			tc.check(t, c)
+		})
+	}
+}
+
+// 登录令牌的口径只有一处：主令牌优先，没配就沿用设置令牌，两者都空则不设门禁。
+func TestLoginToken(t *testing.T) {
+	cases := []struct {
+		name, token, settings, want string
+	}{
+		{"主令牌优先", "master", "settings", "master"},
+		{"回退设置令牌", "", "settings", "settings"},
+		{"都没配", "", "", ""},
+		{"主令牌带空格按缺失处理", "   ", "settings", "settings"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			setOn(t, map[string]string{"TOKEN": tc.token, "SETTINGS_TOKEN": tc.settings})
+			c, err := Load()
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if got := c.LoginToken(); got != tc.want {
+				t.Fatalf("LoginToken = %q，期望 %q", got, tc.want)
+			}
 		})
 	}
 }

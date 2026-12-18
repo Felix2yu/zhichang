@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Felix2yu/zhichang/internal/auth"
 	"github.com/Felix2yu/zhichang/internal/config"
 	"github.com/Felix2yu/zhichang/internal/domain/metric"
 	"github.com/Felix2yu/zhichang/internal/ingest/pipeline"
@@ -27,6 +28,23 @@ import (
 )
 
 const testToken = "sekret-ingest-token"
+
+// 网页导入走登录会话，手机与脚本仍走 header 令牌；两条通道互不依赖。
+func TestAuthorizedAcceptsSession(t *testing.T) {
+	h := &Handler{token: testToken}
+	if h.authorized(httptest.NewRequest(http.MethodPost, "/api/ingest/hae", nil)) {
+		t.Fatal("既没有令牌也没有会话时不应放行")
+	}
+	withSession := auth.MarkAuthenticated(httptest.NewRequest(http.MethodPost, "/api/ingest/hae", nil))
+	if !h.authorized(withSession) {
+		t.Fatal("已登录的网页导入应放行")
+	}
+	withToken := httptest.NewRequest(http.MethodPost, "/api/ingest/hae", nil)
+	withToken.Header.Set("X-Zhichang-Token", testToken)
+	if !h.authorized(withToken) {
+		t.Fatal("header 令牌通道不能被会话改动破坏")
+	}
+}
 
 // 真实样例负载：手搓 JSON 会漏掉 HAE 的真实形态（聚合睡眠、Min/Avg/Max 三元组）。
 const realPayloadPath = "../../../testdata/hae_export_v2.json"

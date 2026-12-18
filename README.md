@@ -45,6 +45,19 @@ cd web && pnpm dev                          # :5173，已代理 /api 到 8787
 
 生产构建用 `make`（先构建前端再编译 Go，前端产物经 `embed` 打进二进制）。
 
+### 浏览器登录与手动导入
+
+配了 `ZHICHANG_TOKEN`（或只配了 `ZHICHANG_SETTINGS_TOKEN`）后，网页先跳转到登录页，输入该令牌即可。
+登录态是 HttpOnly 签名 cookie，默认 30 天；改令牌或点右上角「退出登录」立即失效。`health` 与登录入口
+不受门禁影响，容器健康检查照常可用；手机和 curl 仍按原来的 `X-Zhichang-Token` / Bearer 令牌走，不用改。
+
+「数据源」页可以直接选 JSON 文件导入，与 HAE 走同一个 `/api/ingest/hae` 端点：
+已登录时不需要再填接入令牌，未启用登录时才要求填 `ZHICHANG_INGEST_TOKEN`。
+
+本地不想起 Docker 时可用 `go run ./cmd/devdb`：固定端口 `55432`、数据持久化在
+`~/Library/Application Support/zhichang-devdb`，启动时自动执行迁移（跳过 TimescaleDB 专用语句）。
+把 `ZHICHANG_DB_DSN` 指到它就能跑前后端联调。
+
 ## 测试
 
 ```bash
@@ -139,12 +152,13 @@ GPX 取文件哈希，内嵌轨迹取**解码后的点序列**哈希（同一批
 |---|---|---|
 | `ZHICHANG_DB_DSN` | `postgres://postgres:postgres@127.0.0.1:5432/zhichang?sslmode=disable` | 数据库连接 |
 | `ZHICHANG_INGEST_TOKEN` | 必填 | 数据接入令牌（HAE 的 header） |
+| `ZHICHANG_TOKEN` | 空（沿用设置令牌） | 浏览器登录令牌。配上后网页需要登录；留空且 `ZHICHANG_SETTINGS_TOKEN` 也空则不设门禁 |
 | `ZHICHANG_HTTP_ADDR` | `:8787` | 监听地址 |
 | `ZHICHANG_HOME_TZ` | `Asia/Shanghai` | 无偏移记录回落的时区 |
 | `ZHICHANG_DEDUP_MODE` | `strict` | `strict`（按值去重）/ `latest`（同来源同起点覆盖更新） |
 | `ZHICHANG_RAW_ARCHIVE_DIR` | 空（不归档） | 原始 payload 归档目录，便于回溯 |
 | `ZHICHANG_MAX_BODY_BYTES` | `536870912` | 单次请求体上限 |
-| `ZHICHANG_SETTINGS_TOKEN` | 空（目标与设置只读） | 写接口的 Bearer 令牌，覆盖 `PUT/DELETE /api/goals` 与 `PUT/DELETE /api/settings`；留空即不开放修改 |
+| `ZHICHANG_SETTINGS_TOKEN` | 空（目标与设置只读） | 写接口的 Bearer 令牌，覆盖 `PUT/DELETE /api/goals` 与 `PUT/DELETE /api/settings`；未配主令牌时也是浏览器登录令牌 |
 | `ZHICHANG_MCP_ENABLED` / `_TOKEN` / `_PATH` | `true` / 空 / `/mcp` | MCP over HTTP |
 | `ZHICHANG_MCP_REDACT` | `false` | 脱敏档：打开后 MCP 全部工具返回值里的**数值与计数**换成占位符（日期与钟点保留）。指标目录、聚合口径、哪几天有数据照常可问，但任何测量大小出不了本机。把 MCP 接到云端 AI 客户端时应该开 |
 | `ZHICHANG_MQTT_ENABLED` / `_BROKER` / `_TOPIC` | `false` | MQTT 旁路 |

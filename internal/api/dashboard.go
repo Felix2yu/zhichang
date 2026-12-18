@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Felix2yu/zhichang/internal/auth"
 	"github.com/Felix2yu/zhichang/internal/domain/metric"
 	"github.com/Felix2yu/zhichang/internal/store/postgres"
 )
@@ -59,10 +60,14 @@ func (d *Dashboard) Register(r chi.Router) {
 	r.Delete("/api/settings", d.requireSettings(d.deleteSetting))
 }
 
-// requireSettings 校验 Bearer 令牌。未配置令牌时直接 503——
-// 不能因为「还没设令牌」就把写接口敞开。
+// requireSettings 校验 Bearer 令牌，或已登录的会话 cookie。
+// 未配置令牌时直接 503——不能因为「还没设令牌」就把写接口敞开。
 func (d *Dashboard) requireSettings(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if auth.IsAuthenticated(r.Context()) {
+			next(w, r)
+			return
+		}
 		if d.settingsToken == "" {
 			WriteError(w, http.StatusServiceUnavailable, "未配置 ZHICHANG_SETTINGS_TOKEN，目标与设置只读")
 			return

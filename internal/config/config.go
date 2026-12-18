@@ -20,7 +20,9 @@ type Config struct {
 	MaxBodyBytes  int64  `env:"MAX_BODY_BYTES"`
 	MigrateOnBoot bool   `env:"MIGRATE_ON_BOOT"`
 	// SettingsToken 保护唯一的写接口（目标设置）。为空即目标只读。
-	SettingsToken string        `env:"SETTINGS_TOKEN"`
+	SettingsToken string `env:"SETTINGS_TOKEN"`
+	// Token 是浏览器登录用的主令牌。留空时回退到 SettingsToken。
+	Token         string        `env:"TOKEN"`
 	LogLevel      string        `env:"LOG_LEVEL"`
 	RollupWorkers int           `env:"ROLLUP_WORKERS"`
 	RollupIdle    time.Duration `env:"ROLLUP_IDLE"`
@@ -80,6 +82,7 @@ func Load() (Config, error) {
 		c.HomeTZ = v
 	}
 	c.IngestToken = get("INGEST_TOKEN")
+	c.Token = get("TOKEN")
 	c.SettingsToken = get("SETTINGS_TOKEN")
 	if v := get("DEDUP_MODE"); v != "" {
 		c.DedupMode = v
@@ -165,6 +168,15 @@ func LoadForCLI() (Config, error) {
 		return c, nil
 	}
 	return c, err
+}
+
+// LoginToken 是浏览器登录用的令牌：优先主令牌，没配就沿用设置令牌。
+// 两者都为空时不启用登录门禁，保持自托管在内网里的既有用法。
+func (c Config) LoginToken() string {
+	if c.Token != "" {
+		return c.Token
+	}
+	return c.SettingsToken
 }
 
 func get(key string) string {

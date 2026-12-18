@@ -28,6 +28,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/Felix2yu/zhichang/internal/api"
+	"github.com/Felix2yu/zhichang/internal/auth"
 	"github.com/Felix2yu/zhichang/internal/cli"
 	"github.com/Felix2yu/zhichang/internal/config"
 	"github.com/Felix2yu/zhichang/internal/domain/metric"
@@ -143,6 +144,17 @@ func serve() error {
 	// 客户端可以随意伪造，已因 IP 欺骗被上游弃用。本服务没有任何代码读 RemoteAddr，
 	// 去掉它不改变行为，只消除欺骗面。
 	r.Use(middleware.Recoverer, middleware.RequestID)
+
+	// 登录门禁必须先于路由注册：chi 的 Use 只对之后挂上的路由生效。
+	// 额外传入设置令牌，既有 Bearer 脚本不用改；health 与登录入口由中间件放行。
+	session := auth.New(cfg.LoginToken(), cfg.SettingsToken)
+	r.Use(session.Middleware)
+	session.Register(r)
+	if session.Enabled() {
+		slog.Info("浏览器登录已启用")
+	} else {
+		slog.Info("未配置登录令牌，跳过登录门禁")
+	}
 
 	svc := pipeline.New(db, registry, home, cfg.DedupMode)
 	ingest.New(svc, cfg.IngestToken, cfg.MaxBodyBytes, cfg.RawArchiveDir).Register(r)

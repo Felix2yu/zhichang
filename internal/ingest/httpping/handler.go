@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/Felix2yu/zhichang/internal/api"
+	"github.com/Felix2yu/zhichang/internal/auth"
 	"github.com/Felix2yu/zhichang/internal/ingest/hae"
 	"github.com/Felix2yu/zhichang/internal/ingest/pipeline"
 	"github.com/Felix2yu/zhichang/internal/store/postgres"
@@ -135,6 +136,10 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) authorized(r *http.Request) bool {
+	// 网页导入走会话 cookie；手机与脚本仍走 header 令牌。
+	if auth.IsAuthenticated(r.Context()) {
+		return true
+	}
 	if h.token == "" {
 		return false
 	}

@@ -19,6 +19,7 @@
     type DurationFormat
   } from '#lib/prefs.svelte';
   import { theme, type ThemePreference } from '#lib/theme.svelte';
+  import { auth } from '#lib/auth.svelte';
   import Segmented from '#lib/components/Segmented.svelte';
   import Card from '#lib/components/ui/Card.svelte';
   import Button from '#lib/components/ui/Button.svelte';
@@ -105,16 +106,17 @@
 
   /** 一次只让一个写操作在跑，避免两个按钮同时打同一个令牌 */
   async function write(label: string, fn: (t: string) => Promise<unknown>) {
-    const t = token.trim();
-    if (!t) {
-      msg = `${label}需要设置令牌：服务端用它区分「看」和「改」`;
+    const loggedIn = auth.required && auth.authenticated;
+    const t = loggedIn ? '' : token.trim();
+    if (!loggedIn && !t) {
+      msg = `${label}需要令牌：登录后可直接改，或填服务端设置令牌`;
       return;
     }
     busy = label;
     msg = '';
     try {
       await fn(t);
-      keepToken();
+      if (!loggedIn) keepToken();
     } catch (e) {
       msg = e instanceof Error ? e.message : String(e);
     } finally {
@@ -271,7 +273,11 @@
   <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
     <span class="text-[13px] font-medium">睡眠目标</span>
     <span class="text-[11px] text-[var(--color-ink-500)]">
-      {token.trim() ? '本次会话已授权，可直接改' : '未授权：目标只读'}
+      {auth.required && auth.authenticated
+        ? '已登录，可直接改'
+        : token.trim()
+          ? '本次会话已授权，可直接改'
+          : '未授权：目标只读'}
     </span>
   </div>
 
@@ -338,18 +344,22 @@
     {/if}
   </InfoNote>
 
-  <div class="mt-3 flex flex-wrap items-baseline gap-2">
-    <label class="flex items-baseline gap-1.5 text-[12px] text-[var(--color-ink-500)]">
-      设置令牌
-      <input
-        class="w-56 rounded-md border border-[var(--color-line)] px-2 py-1 text-[12px]"
-        type="password"
-        placeholder="ZHICHANG_SETTINGS_TOKEN"
-        bind:value={token}
-      />
-    </label>
-    <InfoNote>令牌由服务端环境变量配置，只留在本次标签页内；未配置时保存会提示只读。</InfoNote>
-  </div>
+  {#if auth.required && auth.authenticated}
+    <InfoNote class="mt-3">已登录，保存目标走会话 cookie，不用再填设置令牌。</InfoNote>
+  {:else}
+    <div class="mt-3 flex flex-wrap items-baseline gap-2">
+      <label class="flex items-baseline gap-1.5 text-[12px] text-[var(--color-ink-500)]">
+        设置令牌
+        <input
+          class="w-56 rounded-md border border-[var(--color-line)] px-2 py-1 text-[12px]"
+          type="password"
+          placeholder="ZHICHANG_SETTINGS_TOKEN"
+          bind:value={token}
+        />
+      </label>
+      <InfoNote>令牌由服务端环境变量配置，只留在本次标签页内；未配置时保存会提示只读。</InfoNote>
+    </div>
+  {/if}
 
   <ErrorBanner error={msg} bare size="sm" class="mt-2" />
 </Card>
