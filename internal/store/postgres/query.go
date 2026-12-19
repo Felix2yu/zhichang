@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -973,7 +972,7 @@ func collectDaily(rows interface {
 func parseDate(s string) (pgtype.Date, error) {
 	t, err := time.Parse("2006-01-02", s)
 	if err != nil {
-		return pgtype.Date{}, fmt.Errorf("日期格式应为 YYYY-MM-DD: %w", err)
+		return pgtype.Date{}, Validationf("日期格式应为 YYYY-MM-DD")
 	}
 	return pgtype.Date{Time: t, Valid: true}, nil
 }

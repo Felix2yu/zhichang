@@ -114,9 +114,9 @@ func TestBadParamsAndUnknownMetrics(t *testing.T) {
 		{"明细：from 非法（存储层报错）", "/api/samples?metric=step_count&from=abc", http.StatusInternalServerError},
 		{"单晚分期：date 非法", "/api/sleep/stages?date=abc", http.StatusBadRequest},
 		{"分期矩阵：from 非法", "/api/sleep/stages/range?from=abc", http.StatusBadRequest},
-		{"睡眠：to 非法", "/api/sleep?to=abc", http.StatusInternalServerError},
-		{"运动：from 非法", "/api/workouts?from=abc", http.StatusInternalServerError},
-		{"夜间生理：from 非法", "/api/sleep/night-metrics?from=abc", http.StatusInternalServerError},
+		{"睡眠：to 非法", "/api/sleep?to=abc", http.StatusBadRequest},
+		{"运动：from 非法", "/api/workouts?from=abc", http.StatusBadRequest},
+		{"夜间生理：from 非法", "/api/sleep/night-metrics?from=abc", http.StatusBadRequest},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -148,13 +148,13 @@ func TestStoreErrorsMapToHandlerStatus(t *testing.T) {
 		path string
 		want int
 	}{
-		{"概览", "/api/summary", http.StatusBadRequest},
-		{"天级", "/api/daily?metrics=step_count", http.StatusBadRequest},
+		{"概览", "/api/summary", http.StatusInternalServerError},
+		{"天级", "/api/daily?metrics=step_count", http.StatusInternalServerError},
 		{"明细", "/api/samples?metric=step_count", http.StatusInternalServerError},
 		{"睡眠", "/api/sleep", http.StatusInternalServerError},
 		{"单晚分期（先找最近一晚）", "/api/sleep/stages", http.StatusInternalServerError},
-		{"单晚分期（深链指定日期）", "/api/sleep/stages?date=2026-05-10", http.StatusBadRequest},
-		{"分期矩阵", "/api/sleep/stages/range", http.StatusBadRequest},
+		{"单晚分期（深链指定日期）", "/api/sleep/stages?date=2026-05-10", http.StatusInternalServerError},
+		{"分期矩阵", "/api/sleep/stages/range", http.StatusInternalServerError},
 		{"夜间生理", "/api/sleep/night-metrics", http.StatusInternalServerError},
 		{"运动", "/api/workouts", http.StatusInternalServerError},
 		{"来源", "/api/sources", http.StatusInternalServerError},

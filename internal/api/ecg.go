@@ -30,7 +30,7 @@ func (d *Dashboard) ecgRecords(w http.ResponseWriter, r *http.Request) {
 	from, to := d.defaultRange(q.Get("from"), q.Get("to"), 90)
 	rows, err := d.db.ECGRange(r.Context(), from, to)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, err.Error())
+		writeQueryError(w, err)
 		return
 	}
 	out := make([]ecgRecordItem, 0, len(rows))

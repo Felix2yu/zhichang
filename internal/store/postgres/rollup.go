@@ -313,14 +313,14 @@ func toDateArray(dates []string) []pgtype.Date {
 func dateRange(from, to string) ([]string, error) {
 	f, err := time.Parse("2006-01-02", from)
 	if err != nil {
-		return nil, fmt.Errorf("起始日期非法: %w", err)
+		return nil, Validationf("起始日期非法")
 	}
 	t, err := time.Parse("2006-01-02", to)
 	if err != nil {
-		return nil, fmt.Errorf("结束日期非法: %w", err)
+		return nil, Validationf("结束日期非法")
 	}
 	if t.Before(f) {
-		return nil, fmt.Errorf("结束日期早于起始日期")
+		return nil, Validationf("结束日期早于起始日期")
 	}
 	var out []string
 	for c := f; !c.After(t); c = c.AddDate(0, 0, 1) {

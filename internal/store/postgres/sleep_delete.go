@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -184,7 +183,7 @@ func sleepDeleteBounds(from, to string) (pgtype.Date, pgtype.Date, error) {
 		}
 	}
 	if last.Time.Before(first.Time) {
-		return pgtype.Date{}, pgtype.Date{}, fmt.Errorf("结束日期早于起始日期")
+		return pgtype.Date{}, pgtype.Date{}, Validationf("结束日期早于起始日期")
 	}
 	return first, last, nil
 }

@@ -126,7 +126,7 @@ func (d *Dashboard) ecgAnalysis(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := d.db.ECGRangeFull(ctx, from, to, ecgAnalysisLimit)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, err.Error())
+		writeQueryError(w, err)
 		return
 	}
 	points := analyzeECGRecords(rows)

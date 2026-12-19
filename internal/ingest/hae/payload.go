@@ -4,6 +4,7 @@ package hae
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"reflect"
@@ -515,7 +516,7 @@ func ParsePayload(r io.Reader) (*Payload, error) {
 		if err == io.EOF {
 			return nil, fmt.Errorf("请求体为空")
 		}
-		return nil, fmt.Errorf("解析 JSON 失败: %w", err)
+		return nil, errors.New("解析 JSON 失败")
 	}
 	return &p, nil
 }

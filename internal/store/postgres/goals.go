@@ -10,7 +10,7 @@ import (
 
 // ErrUnknownGoalMetric 是「指标不在字典里」：目标只能给已登记的指标设，
 // 否则页面上永远不会有对应的线，写了也是死数据。
-var ErrUnknownGoalMetric = errors.New("指标未登记，不能设目标")
+var ErrUnknownGoalMetric error = Validationf("指标未登记，不能设目标")
 
 // GoalRow 是一条目标。
 type GoalRow struct {
@@ -44,7 +44,7 @@ func (db *DB) SetGoal(ctx context.Context, metric string, target float64, known 
 		return ErrUnknownGoalMetric
 	}
 	if target <= 0 {
-		return errors.New("目标必须大于 0")
+		return Validationf("目标必须大于 0")
 	}
 	_, err := db.Pool.Exec(ctx, `INSERT INTO goals (metric, target, updated_at)
 		VALUES ($1, $2, now())
