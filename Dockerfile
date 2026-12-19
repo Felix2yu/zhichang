@@ -24,6 +24,6 @@ VOLUME ["/data"]
 
 # 探活端点必须免鉴权；start-period 留给首次启动的迁移与指标字典写入
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
-	CMD wget -q -O- http://127.0.0.1:8787/api/health >/dev/null || exit 1
+	CMD wget -q -O- http://127.0.0.1:8787/healthz >/dev/null || exit 1
 
 CMD ["zhichangd"]
