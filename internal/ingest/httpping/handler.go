@@ -117,7 +117,7 @@ func (h *Handler) handle(w http.ResponseWriter, r *http.Request) {
 	out, err := h.svc.Ingest(r.Context(), payload, meta)
 	if err != nil {
 		slog.Error("摄入失败", "error", err, "session", meta.SessionID, "automation", meta.AutomationID)
-		api.WriteError(w, http.StatusInternalServerError, "入库失败: "+err.Error())
+		api.WriteInternalError(w, fmt.Errorf("入库失败: %w", err))
 		return
 	}
 

@@ -752,7 +752,7 @@ func TestArchiveFailureDoesNotBlockIngest(t *testing.T) {
 	}
 }
 
-// TestIngestFailureIs500AndRecorded：入库失败必须 500，且审计里留下 error 状态与原因，
+// TestIngestFailureIs500AndRecorded：入库失败必须 500（响应不泄露内部细节），审计里留下 error 状态与原因，
 // 否则运维只能看到「手机推过了但库里没有」。
 func TestIngestFailureIs500AndRecorded(t *testing.T) {
 	e := newEnv(t)
@@ -774,8 +774,11 @@ func TestIngestFailureIs500AndRecorded(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("入库失败应 500，实际 %d body=%s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "入库失败") {
-		t.Fatalf("500 应带原因，实际 %s", rec.Body.String())
+	if !strings.Contains(rec.Body.String(), "服务器内部错误") {
+		t.Fatalf("500 应返回通用文案，实际 %s", rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "ing_test_value_cap") || strings.Contains(rec.Body.String(), "constraint") {
+		t.Fatalf("500 不应泄露内部错误原文，实际 %s", rec.Body.String())
 	}
 
 	var status, errMsg string

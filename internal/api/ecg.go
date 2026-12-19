@@ -64,7 +64,7 @@ func (d *Dashboard) ecgWaveform(w http.ResponseWriter, r *http.Request) {
 	}
 	wf, err := d.db.ECGVoltages(r.Context(), id)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	if wf == nil {

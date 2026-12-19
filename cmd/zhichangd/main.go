@@ -160,7 +160,7 @@ func serve() error {
 	ingest.New(svc, cfg.IngestToken, cfg.MaxBodyBytes, cfg.RawArchiveDir).Register(r)
 	api.NewDashboard(db, registry, home, cfg.HomeTZ, cfg.SettingsToken).Register(r)
 
-	r.Get("/api/health", func(w http.ResponseWriter, r *http.Request) {
+	health := func(w http.ResponseWriter, r *http.Request) {
 		api.WriteJSON(w, http.StatusOK, map[string]any{
 			"status":   "ok",
 			"version":  version,
@@ -168,7 +168,10 @@ func serve() error {
 			"metrics":  len(registry.Enabled()),
 			"timezone": cfg.HomeTZ,
 		})
-	})
+	}
+	// /healthz 是跨仓库统一探活入口（见 .github/docs/api-contract.md），/api/health 保留为别名。
+	r.Get("/healthz", health)
+	r.Get("/api/health", health)
 
 	if cfg.MCP.Enabled {
 		mcpServer := mcpsrv.New(mcpsrv.DepsFrom(db, registry, home, cfg.HomeTZ, cfg.MCP.Redact))

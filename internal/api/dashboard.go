@@ -84,7 +84,7 @@ func (d *Dashboard) requireSettings(next http.HandlerFunc) http.HandlerFunc {
 func (d *Dashboard) listGoals(w http.ResponseWriter, r *http.Request) {
 	rows, err := d.db.Goals(r.Context())
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	// 单位与中文名一律从指标字典取，goals 表只存数值
@@ -128,7 +128,7 @@ func (d *Dashboard) deleteGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := d.db.DeleteGoal(r.Context(), metricName); err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	d.listGoals(w, r)
@@ -286,7 +286,7 @@ func (d *Dashboard) samples(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	rows, err := d.db.Samples(r.Context(), m, from, to, limit)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"metric": m, "from": from, "to": to, "rows": rows})
@@ -297,7 +297,7 @@ func (d *Dashboard) sleep(w http.ResponseWriter, r *http.Request) {
 	from, to := d.defaultRange(q.Get("from"), q.Get("to"), 30)
 	rows, err := d.db.SleepRange(r.Context(), from, to)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"from": from, "to": to, "rows": rows})
@@ -310,7 +310,7 @@ func (d *Dashboard) sleepStages(w http.ResponseWriter, r *http.Request) {
 	if date == "" {
 		latest, err := d.db.LatestSleepStageDate(r.Context())
 		if err != nil {
-			WriteError(w, http.StatusInternalServerError, err.Error())
+			WriteInternalError(w, err)
 			return
 		}
 		if latest == "" {
@@ -341,7 +341,7 @@ func (d *Dashboard) sleepNightMetrics(w http.ResponseWriter, r *http.Request) {
 	from, to := d.defaultRange(q.Get("from"), q.Get("to"), 30)
 	rows, err := d.db.SleepNightMetrics(r.Context(), from, to, splitList(q.Get("metrics")))
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"from": from, "to": to, "rows": rows})
@@ -370,7 +370,7 @@ func (d *Dashboard) workouts(w http.ResponseWriter, r *http.Request) {
 	from, to := d.defaultRange(q.Get("from"), q.Get("to"), 30)
 	rows, err := d.db.WorkoutRange(r.Context(), from, to)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"from": from, "to": to, "rows": rows})
@@ -389,7 +389,7 @@ func (d *Dashboard) workoutSeries(w http.ResponseWriter, r *http.Request) {
 	}
 	s, err := d.db.WorkoutSeriesFor(r.Context(), id)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	if s == nil {
@@ -411,7 +411,7 @@ func (d *Dashboard) workoutRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	route, err := d.db.RouteFor(r.Context(), id)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	if route == nil {
@@ -424,7 +424,7 @@ func (d *Dashboard) workoutRoute(w http.ResponseWriter, r *http.Request) {
 func (d *Dashboard) sources(w http.ResponseWriter, r *http.Request) {
 	rows, err := d.db.Sources(r.Context())
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"sources": rows})
@@ -437,7 +437,7 @@ func (d *Dashboard) syncStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := d.db.SyncStatusOf(r.Context(), days)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	st.HomeTZ = d.tzName

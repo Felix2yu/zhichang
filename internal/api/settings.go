@@ -54,7 +54,7 @@ type settingItem struct {
 func (d *Dashboard) listSettings(w http.ResponseWriter, r *http.Request) {
 	rows, err := d.db.AppSettings(r.Context())
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	out := make([]settingItem, 0, len(rows))
@@ -86,7 +86,7 @@ func (d *Dashboard) putSetting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := d.db.SetAppSetting(r.Context(), key, value, true); err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	d.listSettings(w, r)
@@ -99,7 +99,7 @@ func (d *Dashboard) deleteSetting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := d.db.DeleteAppSetting(r.Context(), key); err != nil {
-		WriteError(w, http.StatusInternalServerError, err.Error())
+		WriteInternalError(w, err)
 		return
 	}
 	d.listSettings(w, r)
