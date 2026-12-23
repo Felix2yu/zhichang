@@ -18,9 +18,30 @@ const MAX_ENTRIES = 300;
 
 // SPA：'/' 同时充当入口页与离线兜底页（Go 侧对未知路径一律回落 index.html）
 const SHELL = ['/'];
+// 构建时由 scripts/gen-sw.mjs 注入：build/_app 下的 hashed JS/CSS 等全部产物。
+// 只预缓存 '/' 不够——首次访问时 SW 尚未接管页面，运行时 cache-first 来不及
+// 写入这些文件，离线打开就会 HTML 有了但脚本 404 → 白屏。
+const PRECACHE_ASSETS = /*__PRECACHE_ASSETS__*/ [];
+// 网络等待上限：弱网/TCP 挂起时不能无限等，超时后走缓存/兜底页。
+const NET_TIMEOUT_MS = 8000;
+
+function fetchWithTimeout(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NET_TIMEOUT_MS);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then(async (cache) => {
+      await cache.addAll(SHELL);
+      await Promise.all(
+        PRECACHE_ASSETS.map((url) =>
+          cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined)
+        )
+      );
+    })
+  );
   self.skipWaiting();
 });
 
@@ -65,7 +86,7 @@ self.addEventListener('fetch', (event) => {
   // 导航请求：network-first，离线时回落缓存，再回落壳页
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request)
         .then((res) => {
           if (res.ok) putWithLimit(request, res.clone());
           return res;
@@ -80,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   // 避免 /api/** 被导航回落吞掉
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request)
         .then((res) => {
           if (res.ok) putWithLimit(request, res.clone());
           return res;
@@ -95,7 +116,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then(
       (cached) =>
         cached ||
-        fetch(request).then((res) => {
+        fetchWithTimeout(request).then((res) => {
           if (res.ok) putWithLimit(request, res.clone());
           return res;
         })
