@@ -1,0 +1,6 @@
+# 修复 Dependabot 告警：
+# - minimatch <11.0.25（medium，经 eslint 引入）
+# - terser <5.51.3（medium，经 vite 引入）
+overrides:
+  minimatch@>=7.0.0 <11.0.25: ^11.0.25
+  terser@>=5.0.0 <5.51.3: ^5.51.3
