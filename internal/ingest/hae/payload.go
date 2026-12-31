@@ -21,12 +21,19 @@ type Float struct {
 }
 
 // UnmarshalJSON 实现 json.Unmarshaler。
+//
+// 直接在字节切片上裁掉首尾空白与 JSON 引号，只在交给 ParseFloat 时转一次
+// string——原来 string(b) → Trim → TrimSpace 会为每个数值字段分配三份字符串，
+// HAE 导出动辄数万点，逐点累积可观。
 func (f *Float) UnmarshalJSON(b []byte) error {
-	s := strings.TrimSpace(strings.Trim(string(b), `"`))
-	if s == "" || s == "null" {
+	s := bytes.TrimSpace(b)
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		s = bytes.TrimSpace(s[1 : len(s)-1])
+	}
+	if len(s) == 0 || bytes.Equal(s, []byte("null")) {
 		return nil
 	}
-	v, err := strconv.ParseFloat(s, 64)
+	v, err := strconv.ParseFloat(string(s), 64)
 	if err != nil {
 		return nil // 非数值字段（如状态文本）忽略
 	}
@@ -52,7 +59,7 @@ type SourceName string
 // UnmarshalJSON 实现 json.Unmarshaler。
 func (s *SourceName) UnmarshalJSON(b []byte) error {
 	trimmed := bytes.TrimSpace(b)
-	if len(trimmed) == 0 || string(trimmed) == "null" {
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		*s = ""
 		return nil
 	}
@@ -425,7 +432,7 @@ type Totals struct {
 // UnmarshalJSON 实现 json.Unmarshaler。认不出的形态一律忽略，绝不让整份导出失败。
 func (t *Totals) UnmarshalJSON(b []byte) error {
 	trimmed := bytes.TrimSpace(b)
-	if len(trimmed) == 0 || string(trimmed) == "null" {
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil
 	}
 	switch trimmed[0] {
@@ -483,7 +490,7 @@ func (t Totals) Quantity() Quantity {
 // 与 Float 同样的取舍：宁可少一个字段，也不能因为上游改结构就让整份导出 400。
 func (q *Quantity) UnmarshalJSON(b []byte) error {
 	trimmed := bytes.TrimSpace(b)
-	if len(trimmed) == 0 || string(trimmed) == "null" {
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil
 	}
 	switch trimmed[0] {

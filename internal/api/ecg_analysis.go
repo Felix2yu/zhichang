@@ -124,12 +124,11 @@ func (d *Dashboard) ecgAnalysis(w http.ResponseWriter, r *http.Request) {
 	from, to := d.defaultRange(q.Get("from"), q.Get("to"), 90)
 	ctx := r.Context()
 
-	rows, err := d.db.ECGRangeFull(ctx, from, to, ecgAnalysisLimit)
+	points, err := d.ecgAnalysisPoints(ctx, from, to)
 	if err != nil {
 		writeQueryError(w, err)
 		return
 	}
-	points := analyzeECGRecords(rows)
 
 	resp := map[string]any{
 		"from":         from,
@@ -143,39 +142,52 @@ func (d *Dashboard) ecgAnalysis(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, resp)
 }
 
-// analyzeECGRecords 并行计算逐记录指标。
+// ecgAnalysisPoints 流式读取区间内记录并并行计算逐记录指标。
 //
-// 每条记录的处理是纯 CPU（检测 + HRV 约 3ms），区间可能有几百条。
-// worker pool 的上限取 8：再高对这个小任务没有意义，还能省点调度开销。
-func analyzeECGRecords(rows []postgres.ECGRecordFull) []ecgAnalysisPoint {
-	out := make([]ecgAnalysisPoint, len(rows))
-	if len(rows) == 0 {
-		return out
-	}
+// 每条记录带约 120KB 波形，最多 300 条同时驻留就是 ~36MB 峰值内存；这里改为
+// 逐行从数据库取出、交给 worker 立即折成轻量的 ecgAnalysisPoint，worker 同时
+// 最多持有 workers 条波形。每条记录的处理是纯 CPU（检测 + HRV 约 3ms），
+// worker 上限取 8：再高对这个小任务没有意义，还能省点调度开销。
+func (d *Dashboard) ecgAnalysisPoints(ctx context.Context, from, to string) ([]ecgAnalysisPoint, error) {
+	out := make([]ecgAnalysisPoint, ecgAnalysisLimit)
 	workers := runtime.GOMAXPROCS(0)
 	if workers > 8 {
 		workers = 8
 	}
-	if workers > len(rows) {
-		workers = len(rows)
+	type ecgJob struct {
+		idx int
+		row postgres.ECGRecordFull
 	}
+	jobs := make(chan ecgJob)
 	var wg sync.WaitGroup
-	ch := make(chan int)
 	for i := 0; i < workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for idx := range ch {
-				out[idx] = analyzeOneECG(rows[idx])
+			for job := range jobs {
+				out[job.idx] = analyzeOneECG(job.row)
 			}
 		}()
 	}
-	for i := range rows {
-		ch <- i
-	}
-	close(ch)
+	n := 0
+	err := d.db.ECGRangeFullEach(ctx, from, to, ecgAnalysisLimit, func(row postgres.ECGRecordFull) error {
+		if n >= ecgAnalysisLimit {
+			return nil
+		}
+		select {
+		case jobs <- ecgJob{idx: n, row: row}:
+			n++
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	})
+	close(jobs)
 	wg.Wait()
-	return out
+	if err != nil {
+		return nil, err
+	}
+	return out[:n], nil
 }
 
 // analyzeOneECG 计算一条记录的展示指标。
@@ -448,11 +460,11 @@ func (d *Dashboard) ecgComparison(ctx context.Context, from, to string, points [
 	if prevFrom == "" || prevTo == "" {
 		return cmp
 	}
-	rows, err := d.db.ECGRangeFull(ctx, prevFrom, prevTo, ecgAnalysisLimit)
+	prevPoints, err := d.ecgAnalysisPoints(ctx, prevFrom, prevTo)
 	if err != nil {
 		return cmp
 	}
-	prev := ecgWindowStatsOf(analyzeECGRecords(rows))
+	prev := ecgWindowStatsOf(prevPoints)
 	if prev.Count == 0 {
 		return cmp
 	}

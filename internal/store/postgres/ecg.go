@@ -88,37 +88,44 @@ type ECGRecordFull struct {
 	Voltages []float64
 }
 
-// ECGRangeFull 读取区间内的记录并 LEFT JOIN 波形，按时间升序。
-//
-// 升序而不是列表端点的降序：分析端点要给前端画趋势图，
-// 升序画完即所得，省得前端再翻一次。limit 是保护上限——
-// 区间再长也只分析最近 limit 条（自托管单用户一年也就两三百条，
-// 真到了上限说明使用方式变了，该考虑落库预计算而不是硬算）。
-func (db *DB) ECGRangeFull(ctx context.Context, from, to string, limit int) ([]ECGRecordFull, error) {
-	fd, err := parseDate(from)
-	if err != nil {
-		return nil, err
-	}
-	td, err := parseDate(to)
-	if err != nil {
-		return nil, err
-	}
+// ecgFullQuery 的 SQL 先在子查询里按时间倒序取最近 limit 条，再 JOIN 波形并
+// 按时间升序输出：既保持「最近 limit 条」语义，又能以升序流式逐行交付。
+const ecgFullQuery = `SELECT r.id, r.local_date, r.start_time, r.end_time,
+	EXTRACT(EPOCH FROM (r.end_time - r.start_time))::float8,
+	r.classification, r.classification_code, r.average_heart_rate, r.sampling_frequency,
+	r.voltage_count, r.source, r.tz_offset_min,
+	COALESCE(v.unit, ''), v.voltages
+	FROM (
+		SELECT id, local_date, start_time, end_time, classification, classification_code,
+			average_heart_rate, sampling_frequency, voltage_count, source, tz_offset_min
+		FROM ecg_records
+		WHERE local_date BETWEEN $1 AND $2
+		ORDER BY start_time DESC
+		LIMIT $3
+	) r
+	LEFT JOIN ecg_voltages v ON v.ecg_id = r.id
+	ORDER BY r.start_time ASC`
+
+// ECGRangeFullEach 逐行读取区间内的记录（含波形）并回调，语义同 ECGRangeFull：
+// 取最近 limit 条、按时间升序交付。波形每条约 120KB，逐行回调让调用方分析完
+// 即可释放，避免全部行同时驻留内存。
+func (db *DB) ECGRangeFullEach(ctx context.Context, from, to string, limit int, fn func(ECGRecordFull) error) error {
 	if limit <= 0 {
 		limit = 300
 	}
-	rows, err := db.Pool.Query(ctx, `SELECT r.id, r.local_date, r.start_time, r.end_time,
-		EXTRACT(EPOCH FROM (r.end_time - r.start_time))::float8,
-		r.classification, r.classification_code, r.average_heart_rate, r.sampling_frequency,
-		r.voltage_count, r.source, r.tz_offset_min,
-		COALESCE(v.unit, ''), v.voltages
-		FROM ecg_records r LEFT JOIN ecg_voltages v ON v.ecg_id = r.id
-		WHERE r.local_date BETWEEN $1 AND $2
-		ORDER BY r.start_time DESC LIMIT $3`, fd, td, limit)
+	fd, err := parseDate(from)
 	if err != nil {
-		return nil, err
+		return err
+	}
+	td, err := parseDate(to)
+	if err != nil {
+		return err
+	}
+	rows, err := db.Pool.Query(ctx, ecgFullQuery, fd, td, limit)
+	if err != nil {
+		return err
 	}
 	defer rows.Close()
-	out := make([]ECGRecordFull, 0, 16)
 	for rows.Next() {
 		var r ECGRecordFull
 		var ld pgtype.Date
@@ -126,7 +133,7 @@ func (db *DB) ECGRangeFull(ctx context.Context, from, to string, limit int) ([]E
 		if err := rows.Scan(&r.ID, &ld, &st, &et, &r.DurationSec, &r.Classification,
 			&r.ClassificationCode, &r.AverageHeartRate, &r.SamplingFrequency,
 			&r.VoltageCount, &r.Source, &r.TZOffsetMin, &r.Unit, &r.Voltages); err != nil {
-			return nil, err
+			return err
 		}
 		r.LocalDate = ld.Time.Format("2006-01-02")
 		r.Start = st.UTC().Format(time.RFC3339)
@@ -135,13 +142,31 @@ func (db *DB) ECGRangeFull(ctx context.Context, from, to string, limit int) ([]E
 			// LEFT JOIN 无波形行时是 NULL，转成空切片免得调用方踩 nil
 			r.Voltages = []float64{}
 		}
+		if err := fn(r); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+// ECGRangeFull 读取区间内的记录并 LEFT JOIN 波形，按时间升序。
+//
+// 升序而不是列表端点的降序：分析端点要给前端画趋势图，
+// 升序画完即所得，省得前端再翻一次。limit 是保护上限——
+// 区间再长也只分析最近 limit 条（自托管单用户一年也就两三百条，
+// 真到了上限说明使用方式变了，该考虑落库预计算而不是硬算）。
+func (db *DB) ECGRangeFull(ctx context.Context, from, to string, limit int) ([]ECGRecordFull, error) {
+	if limit <= 0 {
+		limit = 300
+	}
+	out := make([]ECGRecordFull, 0, 16)
+	if err := db.ECGRangeFullEach(ctx, from, to, limit, func(r ECGRecordFull) error {
 		out = append(out, r)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-	// 反转为升序：SQL 里 DESC 是为了拿「最近 limit 条」，返回给调用方要按时间正序
-	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
-		out[i], out[j] = out[j], out[i]
-	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // ECGRecordRow 是心电记录列表的一行。刻意不含波形：一次测量 15360 个点，

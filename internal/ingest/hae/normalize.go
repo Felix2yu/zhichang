@@ -27,7 +27,13 @@ type Result struct {
 // Normalize 把 HAE 导出转换为内部模型。
 // 时区口径：local_date 一律由记录自带偏移推导；缺失时回落到 home。
 func Normalize(p *Payload, reg *metric.Registry, home *time.Location) Result {
-	var res Result
+	// 样本数受全部指标点数上界约束（血压一拆二，睡眠聚合走 sessions），
+	// 按点数预分配可避免数千条样本反复扩容拷贝。
+	pointCount := 0
+	for _, m := range p.Data.Metrics {
+		pointCount += len(m.Data)
+	}
+	res := Result{Samples: make([]sample.Sample, 0, pointCount)}
 	unknown := make(map[string]struct{})
 
 	for _, m := range p.Data.Metrics {
@@ -130,37 +136,25 @@ func (r *Result) normalizeSleep(m Metric, home *time.Location) {
 	for _, pt := range m.Data {
 		if pt.TotalSleep.Set || pt.Asleep.Set || pt.SleepStart != "" {
 			sess := sample.SleepSession{Source: string(pt.Source)}
-			ptr := func(f Float) *float64 {
-				if !f.Set {
-					return nil
-				}
-				v := f.Value
-				return &v
-			}
-			sess.TotalSleepHr = ptr(pt.TotalSleep)
-			sess.AsleepHr = ptr(pt.Asleep)
-			sess.CoreHr = ptr(pt.Core)
-			sess.DeepHr = ptr(pt.Deep)
-			sess.RemHr = ptr(pt.REM)
-			sess.AwakeHr = ptr(pt.Awake)
-			sess.InBedHr = ptr(pt.InBed)
+			sess.TotalSleepHr = floatPtr(pt.TotalSleep)
+			sess.AsleepHr = floatPtr(pt.Asleep)
+			sess.CoreHr = floatPtr(pt.Core)
+			sess.DeepHr = floatPtr(pt.Deep)
+			sess.RemHr = floatPtr(pt.REM)
+			sess.AwakeHr = floatPtr(pt.Awake)
+			sess.InBedHr = floatPtr(pt.InBed)
 
-			for _, pair := range []struct {
-				raw string
-				dst **time.Time
-			}{
-				{pt.SleepStart, &sess.SleepStart},
-				{pt.SleepEnd, &sess.SleepEnd},
-				{pt.InBedStart, &sess.InBedStart},
-				{pt.InBedEnd, &sess.InBedEnd},
-			} {
-				if pair.raw == "" {
-					continue
-				}
-				if t, _, ok := tz.ParseWithFallback(pair.raw, home); ok {
-					tt := t
-					*pair.dst = &tt
-				}
+			if t, _, ok := tz.ParseWithFallback(pt.SleepStart, home); ok {
+				sess.SleepStart = &t
+			}
+			if t, _, ok := tz.ParseWithFallback(pt.SleepEnd, home); ok {
+				sess.SleepEnd = &t
+			}
+			if t, _, ok := tz.ParseWithFallback(pt.InBedStart, home); ok {
+				sess.InBedStart = &t
+			}
+			if t, _, ok := tz.ParseWithFallback(pt.InBedEnd, home); ok {
+				sess.InBedEnd = &t
 			}
 
 			// 卧床时长：上游的 inBed 数值在真实导出里恒为 0（288/288 条），而
@@ -213,6 +207,15 @@ func (r *Result) normalizeSleep(m Metric, home *time.Location) {
 		}
 		r.Samples = append(r.Samples, s)
 	}
+}
+
+// floatPtr 把可选数值转成指针；不用闭包以免每个调用点都分配闭包对象。
+func floatPtr(f Float) *float64 {
+	if !f.Set {
+		return nil
+	}
+	v := f.Value
+	return &v
 }
 
 // normalizeBloodPressure 把血压拆成收缩压 / 舒张压两条样本。
@@ -491,33 +494,24 @@ func seriesPoints(pts Series, start time.Time, home *time.Location) []sample.Wor
 // 而值是 km/hr 量级。单位口径存疑时保留原文比猜一个换算更危险——
 // 换算错了没人看得出来，原样留着至少核对时对得上。
 func workoutMeta(w Workout) map[string]any {
-	m := map[string]any{}
-	put := func(k string, q Quantity) {
-		if !q.Qty.Set {
-			return
-		}
-		m[k] = q.Qty.Value
-		if q.Units != "" {
-			m[k+"_unit"] = q.Units
-		}
-	}
-	put("basal_energy", w.BasalEnergy.Quantity())
-	put("step_count", w.StepCount.Quantity())
-	put("flights", w.Flights)
-	put("elevation_up", w.ElevationUp)
-	put("elevation_down", w.ElevationDown)
-	put("temperature", w.Temperature)
-	put("humidity", w.Humidity)
-	put("avg_speed", w.AvgSpeed)
-	put("max_speed", w.MaxSpeed)
+	m := make(map[string]any, 16)
+	putQuantityMeta(m, "basal_energy", w.BasalEnergy.Quantity())
+	putQuantityMeta(m, "step_count", w.StepCount.Quantity())
+	putQuantityMeta(m, "flights", w.Flights)
+	putQuantityMeta(m, "elevation_up", w.ElevationUp)
+	putQuantityMeta(m, "elevation_down", w.ElevationDown)
+	putQuantityMeta(m, "temperature", w.Temperature)
+	putQuantityMeta(m, "humidity", w.Humidity)
+	putQuantityMeta(m, "avg_speed", w.AvgSpeed)
+	putQuantityMeta(m, "max_speed", w.MaxSpeed)
 	// heartRate.avg / .max 与 avgHeartRate / maxHeartRate 是同一量的两种写法
 	// （实测 110 条全部相等），只有 min 是别处没有的，所以只收 min。
-	put("min_heart_rate", w.HeartRate.Min)
+	putQuantityMeta(m, "min_heart_rate", w.HeartRate.Min)
 	// speed 与 avgSpeed 实测 109 条全部不相等：是两个不同的量，都留着。
-	put("speed", w.Speed)
-	put("step_cadence", w.StepCadence)
-	put("intensity", w.Intensity)
-	put("estimated_effort_score", w.EstimatedEff)
+	putQuantityMeta(m, "speed", w.Speed)
+	putQuantityMeta(m, "step_cadence", w.StepCadence)
+	putQuantityMeta(m, "intensity", w.Intensity)
+	putQuantityMeta(m, "estimated_effort_score", w.EstimatedEff)
 	if w.UpstreamID != "" {
 		m["upstream_id"] = w.UpstreamID
 	}
@@ -531,6 +525,17 @@ func workoutMeta(w Workout) map[string]any {
 		return nil
 	}
 	return m
+}
+
+// putQuantityMeta 把可选数值与单位写入 workout meta 映射。
+func putQuantityMeta(m map[string]any, k string, q Quantity) {
+	if !q.Qty.Set {
+		return
+	}
+	m[k] = q.Qty.Value
+	if q.Units != "" {
+		m[k+"_unit"] = q.Units
+	}
 }
 
 // workoutDurationMin 把 duration 字段换算成分钟。

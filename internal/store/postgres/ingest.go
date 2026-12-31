@@ -129,25 +129,34 @@ func (db *DB) WriteSamples(ctx context.Context, runID int64, samples []sample.Sa
 	}()
 
 	columns := []string{"start_time", "end_time", "metric", "source", "device", "value", "value_min", "value_max", "unit", "local_date", "tz_offset_min", "meta", "ingest_run_id"}
-	rows := make([][]any, len(samples))
 	minDate, maxDate := samples[0].LocalDate, samples[0].LocalDate
-	for i, s := range samples {
+	for _, s := range samples {
 		if s.LocalDate < minDate {
 			minDate = s.LocalDate
 		}
 		if s.LocalDate > maxDate {
 			maxDate = s.LocalDate
 		}
-		rows[i] = []any{
-			s.StartTime.UTC(), s.EndTime.UTC(), s.Metric, s.Source, nullable(s.Device),
-			s.Value, s.ValueMin, s.ValueMax, s.Unit, s.LocalDate, s.TZOffsetMin,
-			metaJSON(s.Meta), runID,
-		}
 	}
-	if _, err := db.Pool.CopyFrom(ctx, pgx.Identifier{staging}, columns, pgx.CopyFromSlice(len(rows), func(i int) ([]any, error) {
-		return rows[i], nil
-	})); err != nil {
-		return 0, 0, "", "", fmt.Errorf("COPY 到 staging 失败: %w", err)
+	// 分批 COPY 到 staging：不再先构造全量 [][]any（每行一个独立 slice 头 +
+	// 13 个值的 backing array）；每批行对象在 CopyFrom 返回后即可被回收。
+	const sampleCopyBatch = 5000
+	for start := 0; start < len(samples); start += sampleCopyBatch {
+		end := start + sampleCopyBatch
+		if end > len(samples) {
+			end = len(samples)
+		}
+		batch := samples[start:end]
+		if _, err := db.Pool.CopyFrom(ctx, pgx.Identifier{staging}, columns, pgx.CopyFromSlice(len(batch), func(i int) ([]any, error) {
+			s := batch[i]
+			return []any{
+				s.StartTime.UTC(), s.EndTime.UTC(), s.Metric, s.Source, nullable(s.Device),
+				s.Value, s.ValueMin, s.ValueMax, s.Unit, s.LocalDate, s.TZOffsetMin,
+				metaJSON(s.Meta), runID,
+			}, nil
+		})); err != nil {
+			return 0, 0, "", "", fmt.Errorf("COPY 到 staging 失败: %w", err)
+		}
 	}
 
 	var merge string
